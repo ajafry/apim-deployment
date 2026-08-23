@@ -1,0 +1,162 @@
+name: Promote API
+
+on:
+  workflow_dispatch:
+    inputs:
+      api:
+        description: API directory name under apis/
+        required: true
+        default: product-service
+        type: string
+      promote_through:
+        description: Last environment in the promotion
+        required: true
+        default: development
+        type: choice
+        options:
+          - development
+          - test
+          - production
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: promote-${{ inputs.api }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate ${{ inputs.api }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate API selection
+        shell: bash
+        run: |
+          if [[ ! "${{ inputs.api }}" =~ ^[a-z0-9-]+$ ]]; then
+            echo "API name must contain only lowercase letters, numbers, and hyphens."
+            exit 1
+          fi
+
+          test -f "apis/${{ inputs.api }}/main.bicep"
+          test -f "apis/${{ inputs.api }}/environments/dev.bicepparam"
+
+          if [[ "${{ inputs.promote_through }}" == "test" || "${{ inputs.promote_through }}" == "production" ]]; then
+            test -f "apis/${{ inputs.api }}/environments/test.bicepparam"
+          fi
+
+          if [[ "${{ inputs.promote_through }}" == "production" ]]; then
+            test -f "apis/${{ inputs.api }}/environments/prod.bicepparam"
+          fi
+
+      - name: Build Bicep
+        run: |
+          az bicep build --file "apis/${{ inputs.api }}/main.bicep" --stdout > /dev/null
+          az bicep build-params --file "apis/${{ inputs.api }}/environments/dev.bicepparam" --stdout > /dev/null
+
+          if [[ "${{ inputs.promote_through }}" == "test" || "${{ inputs.promote_through }}" == "production" ]]; then
+            az bicep build-params --file "apis/${{ inputs.api }}/environments/test.bicepparam" --stdout > /dev/null
+          fi
+
+          if [[ "${{ inputs.promote_through }}" == "production" ]]; then
+            az bicep build-params --file "apis/${{ inputs.api }}/environments/prod.bicepparam" --stdout > /dev/null
+          fi
+
+  deploy-development:
+    name: Deploy to Development
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: development
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Sign in to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Preview deployment
+        run: |
+          az deployment group what-if \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --template-file "apis/${{ inputs.api }}/main.bicep" \
+            --parameters "apis/${{ inputs.api }}/environments/dev.bicepparam"
+
+      - name: Deploy API
+        run: |
+          az deployment group create \
+            --name "${{ inputs.api }}-dev-${{ github.run_number }}" \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --template-file "apis/${{ inputs.api }}/main.bicep" \
+            --parameters "apis/${{ inputs.api }}/environments/dev.bicepparam"
+
+  deploy-test:
+    name: Deploy to Test
+    needs: deploy-development
+    if: inputs.promote_through == 'test' || inputs.promote_through == 'production'
+    runs-on: ubuntu-latest
+    environment: test
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Sign in to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Preview deployment
+        run: |
+          az deployment group what-if \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --template-file "apis/${{ inputs.api }}/main.bicep" \
+            --parameters "apis/${{ inputs.api }}/environments/test.bicepparam"
+
+      - name: Deploy API
+        run: |
+          az deployment group create \
+            --name "${{ inputs.api }}-test-${{ github.run_number }}" \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --template-file "apis/${{ inputs.api }}/main.bicep" \
+            --parameters "apis/${{ inputs.api }}/environments/test.bicepparam"
+
+  deploy-production:
+    name: Deploy to Production
+    needs: deploy-test
+    if: inputs.promote_through == 'production'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Sign in to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Preview deployment
+        run: |
+          az deployment group what-if \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --template-file "apis/${{ inputs.api }}/main.bicep" \
+            --parameters "apis/${{ inputs.api }}/environments/prod.bicepparam"
+
+      - name: Deploy API
+        run: |
+          az deployment group create \
+            --name "${{ inputs.api }}-prod-${{ github.run_number }}" \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --template-file "apis/${{ inputs.api }}/main.bicep" \
+            --parameters "apis/${{ inputs.api }}/environments/prod.bicepparam"

@@ -1,0 +1,16 @@
+# Bicep-generated ARM templates
+*.bicep.json
+*.bicepparam.json
+
+# Azure CLI local files
+.azure/
+
+# IDE and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.log

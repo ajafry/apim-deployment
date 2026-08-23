@@ -50,25 +50,30 @@ Create these GitHub Environments under **Settings > Environments**:
 
 Configure required reviewers on `test` and `production`. Leave `development` without reviewers so promotion starts there immediately.
 
-Define the following variables separately in each environment:
+Define the following secrets separately in each environment:
 
-| Variable | Purpose |
+| Secret | Purpose |
 | --- | --- |
 | `AZURE_CLIENT_ID` | Client ID of the environment's workload identity |
 | `AZURE_TENANT_ID` | Microsoft Entra tenant containing that identity |
 | `AZURE_SUBSCRIPTION_ID` | Subscription containing the target APIM service |
+
+Define this variable separately in each environment:
+
+| Variable | Purpose |
+| --- | --- |
 | `AZURE_RESOURCE_GROUP` | Resource group containing the target APIM service |
 
 The identity, tenant, subscription, and resource group can differ across all three environments. API-specific APIM names and backend URLs live in the API's environment parameter files.
 
 The current target belongs in `development`:
 
-| Variable | Development value |
+| Setting | Development value |
 | --- | --- |
 | `AZURE_SUBSCRIPTION_ID` | `<development-subscription-id>` |
 | `AZURE_RESOURCE_GROUP` | `<development-resource-group-name>` |
 
-Set `AZURE_CLIENT_ID` and `AZURE_TENANT_ID` from the Development workload identity. Add Test and Production environment variables after those Azure environments are created.
+Set `AZURE_CLIENT_ID` and `AZURE_TENANT_ID` from the Development workload identity. Add Test and Production environment secrets and variables after those Azure environments are created.
 
 For Product Service, `dev.bicepparam` contains the current Development APIM and backend values. When Test and Production are available, copy the corresponding `.example.bicepparam` files to `test.bicepparam` and `prod.bicepparam`, then replace their example values. The workflow deliberately refuses to start promotion until all three deployable parameter files exist.
 

@@ -82,13 +82,6 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Preview deployment
-        run: |
-          az deployment group what-if \
-            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
-            --template-file "apis/${{ inputs.api }}/main.bicep" \
-            --parameters "apis/${{ inputs.api }}/environments/dev.bicepparam"
-
       - name: Deploy API
         run: |
           az deployment group create \
@@ -114,13 +107,6 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Preview deployment
-        run: |
-          az deployment group what-if \
-            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
-            --template-file "apis/${{ inputs.api }}/main.bicep" \
-            --parameters "apis/${{ inputs.api }}/environments/test.bicepparam"
-
       - name: Deploy API
         run: |
           az deployment group create \
@@ -145,13 +131,6 @@ jobs:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-
-      - name: Preview deployment
-        run: |
-          az deployment group what-if \
-            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
-            --template-file "apis/${{ inputs.api }}/main.bicep" \
-            --parameters "apis/${{ inputs.api }}/environments/prod.bicepparam"
 
       - name: Deploy API
         run: |

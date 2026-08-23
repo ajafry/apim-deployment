@@ -87,7 +87,7 @@ repo:<owner>/<repository>:environment:test
 repo:<owner>/<repository>:environment:production
 ```
 
-Grant each identity only the deployment permissions it needs, scoped to its APIM resource or APIM resource group. No Azure client secret is stored in GitHub.
+Grant each identity the `API Management Service Contributor` role at the resource group containing its APIM service. The workflow uses resource-group-scoped Bicep deployments, so an assignment scoped only to the APIM resource cannot authorize deployment creation. No Azure client secret is stored in GitHub.
 
 ## Promotion workflow
 
@@ -97,12 +97,12 @@ The jobs run sequentially:
 
 ```text
 Validate Bicep
-  -> Preview and deploy Development
-  -> Approve, preview, and deploy Test
-  -> Approve, preview, and deploy Production
+  -> Deploy Development
+  -> Approve and deploy Test
+  -> Approve and deploy Production
 ```
 
-A failed validation, preview, or deployment stops later environments. GitHub records the approvals and deployment history for each environment. The exact Git commit selected when the workflow starts is used throughout the promotion.
+A failed validation or deployment stops later environments. GitHub records the approvals and deployment history for each environment. The exact Git commit selected when the workflow starts is used throughout the promotion.
 
 Selecting `development` deploys only Development. Selecting `test` deploys Development and then Test. Selecting `production` runs the complete Development to Test to Production sequence. This allows Development deployments before the later APIM environments exist.
 
@@ -114,11 +114,6 @@ The checked-in Development parameters contain the current APIM name and backend 
 
 ```powershell
 az account set --subscription <development-subscription-id>
-
-az deployment group what-if `
-  --resource-group <development-resource-group-name> `
-  --template-file apis/product-service/main.bicep `
-  --parameters apis/product-service/environments/dev.bicepparam
 
 az deployment group create `
   --name product-service-dev `

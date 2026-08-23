@@ -5,9 +5,6 @@
 # Azure CLI local files
 .azure/
 
-# Local Python tooling environment
-.venv/
-
 # IDE and operating-system files
 .vscode/
 .idea/

@@ -1,8 +1,8 @@
 {
-    "openapi": "3.1.0",
+    "openapi": "3.0.3",
     "info": {
         "title": "Tennis Rankings API",
-        "summary": "Read-only ATP and WTA top-20 ranking snapshots",
+        "description": "Read-only ATP and WTA top-20 ranking snapshots",
         "version": "1.0.0"
     },
     "paths": {
@@ -41,14 +41,12 @@
                         "in": "query",
                         "required": false,
                         "schema": {
-                            "anyOf": [
+                            "allOf": [
                                 {
                                     "$ref": "#/components/schemas/Tour"
-                                },
-                                {
-                                    "type": "null"
                                 }
                             ],
+                            "nullable": true,
                             "title": "Tour"
                         }
                     }
@@ -106,14 +104,12 @@
                         "in": "query",
                         "required": false,
                         "schema": {
-                            "anyOf": [
+                            "allOf": [
                                 {
                                     "$ref": "#/components/schemas/Tour"
-                                },
-                                {
-                                    "type": "null"
                                 }
                             ],
+                            "nullable": true,
                             "title": "Tour"
                         }
                     }
@@ -252,15 +248,9 @@
                         "title": "Ranking Date"
                     },
                     "tournaments_played": {
-                        "anyOf": [
-                            {
-                                "type": "integer",
-                                "minimum": 0.0
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ],
+                        "type": "integer",
+                        "minimum": 0.0,
+                        "nullable": true,
                         "title": "Tournaments Played"
                     }
                 },
